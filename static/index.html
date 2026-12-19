@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Guardian — Bengaluru Traffic Management System</title>
+<meta name="description" content="Municipal traffic prediction, road clearance estimation, and route planning for Bengaluru.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231E293B'/%3E%3Cpath d='M8 16h16M16 8v16' stroke='%2338BDF8' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+
+<!-- Inter Font -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Leaflet CSS & JS -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+/* ==========================================================================
+   CLEAN ENTERPRISE DESIGN SYSTEM (INTER FONT, HUMAN CRAFTED)
+   ========================================================================== */
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', Menlo, monospace;
+
+  /* Clean neutral palette */
+  --bg-page: #F8FAFC;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F1F5F9;
+  --bg-input: #FFFFFF;
+  
+  --border-light: #E2E8F0;
+  --border-medium: #CBD5E1;
+  --border-focus: #2563EB;
+
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --text-subtle: #94A3B8;
+
+  /* Functional status colors */
+  --blue: #2563EB;
+  --blue-subtle: #EFF6FF;
+  --green: #16A34A;
+  --green-subtle: #F0FDF4;
+  --amber: #D97706;
+  --amber-subtle: #FFFBEB;
+  --red: #DC2626;
+  --red-subtle: #FEF2F2;
+
+  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  --shadow-dropdown: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ==========================================================================
+   NAVIGATION BAR
+   ========================================================================== */
+.navbar {
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-light);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+.nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 64px;
+}
+.nav-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.brand-icon {
+  width: 32px;
+  height: 32px;
+  background: #0F172A;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+}
+.brand-name {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-tag {
+  font-size: 0.7rem;
+  font-weight: 500;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--border-light);
+}
+.nav-meta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* ==========================================================================
+   PAGE HEADER & TABS
+   ========================================================================== */
+.page-header {
+  padding: 24px 0 16px;
+}
+.page-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+.page-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.tabs-nav {
+  display: flex;
+  border-bottom: 1px solid var(--border-light);
+  margin-top: 20px;
+  gap: 24px;
+}
+.tab-link {
+  padding: 10px 2px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tab-link:hover {
+  color: var(--text-primary);
+}
+.tab-link.active {
+  color: var(--blue);
+  border-bottom-color: var(--blue);
+  font-weight: 600;
+}
+
+.tab-pane { display: none; padding-top: 24px; padding-bottom: 48px; }
+.tab-pane.active { display: block; }
+
+/* ==========================================================================
+   CARDS & PANELS
+   ========================================================================== */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 20px;
+}
+.card-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.card-head h3 {
+  font-size: 0.925rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.card-body {
+  padding: 18px;
+}
+
+/* ==========================================================================
+   GRID LAYOUTS
+   ========================================================================== */
+.grid-cols-12 {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 20px;
+}
+.col-7 { grid-column: span 7; }
+.col-5 { grid-column: span 5; }
+.col-6 { grid-column: span 6; }
+.col-4 { grid-column: span 4; }
+.col-3 { grid-column: span 3; }
+.col-12 { grid-column: span 12; }
+
+@media (max-width: 960px) {
+  .col-7, .col-5, .col-6, .col-4, .col-3 { grid-column: span 12; }
+}
+
+/* ==========================================================================
+   PRESET CHIPS (EASY ONE-CLICK TESTING)
+   ========================================================================== */
+.presets-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+.preset-tag {
+  background: var(--bg-card);
+  border: 1px solid var(--border-medium);
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 0.775rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+.preset-tag:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+/* ==========================================================================
+   FORMS & INPUTS
+   ========================================================================== */
+.form-group-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin: 14px 0 8px;
+}
+.form-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12px;
+}
+.input-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.input-wrap label {
+  font-size: 0.775rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.input-wrap input, .input-wrap select {
+  font-family: var(--font-sans);
+  background: var(--bg-input);
+  border: 1px solid var(--border-medium);
+  color: var(--text-primary);
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.85rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.input-wrap input:focus, .input-wrap select:focus {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.checkbox-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0;
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+.checkbox-wrap input {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: var(--blue);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn-primary {
+  background: var(--blue);
+  color: #FFFFFF;
+}
+.btn-primary:hover {
+  background: #1D4ED8;
+}
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-outline {
+  background: #FFFFFF;
+  border-color: var(--border-medium);
+  color: var(--text-secondary);
+}
+.btn-outline:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.775rem;
+}
+
+/* ==========================================================================
+   METRICS & RESULTS DISPLAY
+   ========================================================================== */
+.metric-summary-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.metric-big-title {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+.metric-big-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 4px 0;
+}
+.metric-big-caption {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.data-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.84rem;
+}
+.data-row:last-child { border-bottom: none; }
+.data-label { color: var(--text-secondary); }
+.data-value { font-weight: 600; color: var(--text-primary); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.badge-low { background: var(--green-subtle); color: var(--green); border: 1px solid rgba(22, 163, 74, 0.2); }
+.badge-moderate { background: var(--amber-subtle); color: var(--amber); border: 1px solid rgba(217, 119, 6, 0.2); }
+.badge-high { background: #FFF7ED; color: #EA580C; border: 1px solid rgba(234, 88, 12, 0.2); }
+.badge-severe { background: var(--red-subtle); color: var(--red); border: 1px solid rgba(220, 38, 38, 0.2); }
+
+.bar-track {
+  height: 6px;
+  background: var(--border-light);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 3px;
+}
+
+/* ==========================================================================
+   MAP & ROUTE CARDS
+   ========================================================================== */
+#routeMap {
+  width: 100%;
+  height: 440px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+}
+.route-card {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  background: var(--bg-card);
+  transition: all 0.15s ease;
+}
+.route-card:hover {
+  border-color: var(--blue);
+}
+.route-card.active {
+  border-color: var(--blue);
+  background: var(--blue-subtle);
+}
+
+/* ==========================================================================
+   CORRIDORS RADAR (TAB 3)
+   ========================================================================== */
+.corridor-item {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  background: var(--bg-card);
+}
+.corridor-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  margin-bottom: 4px;
+}
+.corridor-stats {
+  font-size: 0.775rem;
+  color: var(--text-muted);
+}
+
+/* ==========================================================================
+   TOAST NOTIFICATION
+   ========================================================================== */
+#toastBox {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.toast {
+  background: #0F172A;
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 0.825rem;
+  font-weight: 500;
+  box-shadow: var(--shadow-dropdown);
+}
+
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #FFFFFF;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<div id="toastBox"></div>
+
+<!-- Navigation Header -->
+<header class="navbar">
+  <div class="container nav-inner">
+    <div class="nav-brand">
+      <div class="brand-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">
+          Traffic Guardian
+          <span class="brand-tag">Bengaluru</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="nav-meta">
+      <div class="status-indicator">
+        <span class="status-dot"></span>
+        <span>Models Operational</span>
+      </div>
+      <div class="status-indicator">
+        <span style="font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted);" id="liveClock">--:--:-- IST</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Page Header & Tabs -->
+  <div class="page-header">
+    <h1 class="page-title">Traffic Analysis & Incident Management</h1>
+    <p class="page-subtitle">Urban corridor congestion forecasting, queue clearance estimation, and real-time routing.</p>
+    
+    <nav class="tabs-nav">
+      <button class="tab-link active" data-tab="tab-predict">Congestion Analysis</button>
+      <button class="tab-link" data-tab="tab-route">Route Planner</button>
+      <button class="tab-link" data-tab="tab-corridors">City Corridors</button>
+      <button class="tab-link" data-tab="tab-emergency">Priority Dispatch</button>
+    </nav>
+  </div>
+
+  <!-- =========================================================================
+       TAB 1: CONGESTION ANALYSIS
+       ========================================================================= -->
+  <section class="tab-pane active" id="tab-predict">
+    <!-- Presets bar -->
+    <div style="margin-bottom: 12px;">
+      <div style="font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;">
+        Sample Corridor Scenarios
+      </div>
+      <div class="presets-bar" id="presetsBar">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+
+    <div class="grid-cols-12">
+      <!-- Input Parameters Column -->
+      <div class="col-7">
+        <div class="card">
+          <div class="card-head">
+            <h3>Corridor & Flow Parameters</h3>
+            <button class="btn btn-outline btn-sm" onclick="resetForm()">Reset Defaults</button>
+          </div>
+          <div class="card-body">
+            <div class="form-group-title">Traffic Volume by Vehicle Class</div>
+            <div class="form-grid-4">
+              <div class="input-wrap"><label>Cars</label><input type="number" id="car_count" value="45" min="0"></div>
+              <div class="input-wrap"><label>Two-Wheelers</label><input type="number" id="bike_count" value="25" min="0"></div>
+              <div class="input-wrap"><label>Buses</label><input type="number" id="bus_count" value="4" min="0"></div>
+              <div class="input-wrap"><label>Trucks</label><input type="number" id="truck_count" value="2" min="0"></div>
+            </div>
+
+            <div class="form-group-title">Road Infrastructure & Speed</div>
+            <div class="form-grid-4">
+              <div class="input-wrap">
+                <label>Road Type</label>
+                <select id="road_type">
+                  <option value="arterial" selected>Arterial Road</option>
+                  <option value="highway">Highway / Expressway</option>
+                  <option value="collector">Collector Road</option>
+                  <option value="local">Local Street</option>
+                </select>
+              </div>
+              <div class="input-wrap"><label>Lanes (Total)</label><input type="number" id="number_of_lanes" value="4" min="1" max="8"></div>
+              <div class="input-wrap"><label>Speed Limit (km/h)</label><input type="number" id="speed_limit" value="50"></div>
+              <div class="input-wrap"><label>Observed Speed (km/h)</label><input type="number" id="average_speed" value="22"></div>
+              <div class="input-wrap"><label>Length (km)</label><input type="number" id="road_length_km" value="1.8" step="0.1"></div>
+              <div class="input-wrap"><label>Hour (0–23)</label><input type="number" id="hour" value="18" min="0" max="23"></div>
+            </div>
+
+            <div class="form-group-title">Environmental Conditions</div>
+            <div class="form-grid-4">
+              <div class="input-wrap"><label>Rainfall (mm)</label><input type="number" id="rainfall_mm" value="2.0" step="0.5"></div>
+              <div class="input-wrap"><label>Visibility (km)</label><input type="number" id="visibility_km" value="8.0" step="0.5"></div>
+              <div class="input-wrap"><label>Wind Speed (km/h)</label><input type="number" id="wind_speed" value="12"></div>
+              <div class="input-wrap"><label>Temperature (°C)</label><input type="number" id="temperature" value="25"></div>
+            </div>
+
+            <label class="checkbox-wrap">
+              <input type="checkbox" id="incident_exists" onchange="toggleIncidentFields()">
+              <span>Reported incident or lane obstruction</span>
+            </label>
+
+            <div class="form-grid-4" id="incidentSection" style="display: none; margin-bottom: 14px;">
+              <div class="input-wrap"><label>Severity (1 to 5)</label><input type="number" id="severity" value="2" min="1" max="5"></div>
+              <div class="input-wrap"><label>Blocked Lanes</label><input type="number" id="blocked_lanes" value="1" min="1" max="4"></div>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%;" id="btnPredict" onclick="runPrediction()">
+              Analyze Traffic State
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Analysis Results Column -->
+      <div class="col-5">
+        <div class="card">
+          <div class="card-head">
+            <h3>Congestion Evaluation</h3>
+            <span style="font-size: 0.775rem; color: var(--text-muted);" id="resTimestamp">--</span>
+          </div>
+          <div class="card-body">
+            <div class="metric-summary-box">
+              <div class="metric-big-title">Assessed Congestion Level</div>
+              <div class="metric-big-value" id="resCongestionText">Moderate</div>
+              <div class="metric-big-caption" id="resConfidenceText">Model Confidence: 84.5%</div>
+            </div>
+
+            <div class="data-row">
+              <span class="data-label">Traffic Health Score (THS)</span>
+              <span class="data-value" id="resThsText">78 / 100</span>
+            </div>
+            <div class="data-row">
+              <span class="data-label">Operating Condition</span>
+              <span class="data-value" id="resBandText">Acceptable Flow</span>
+            </div>
+
+            <div class="form-group-title" style="margin-top: 16px;">Class Probability Distribution</div>
+            <div id="probListContainer">
+              <!-- Injected via JS -->
+            </div>
+
+            <div class="form-group-title" style="margin-top: 16px;">Key Model Attributions (SHAP)</div>
+            <div id="shapListContainer">
+              <!-- Injected via JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Clearance Estimator Card -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Incident Queue & Clearance</h3>
+          </div>
+          <div class="card-body" id="clearanceDetailsBox">
+            <div style="font-size: 0.825rem; color: var(--text-muted); text-align: center; padding: 16px;">
+              Check "Reported incident or lane obstruction" to calculate Highway Capacity Manual (HCM) queue clearance time.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       TAB 2: ROUTE PLANNER
+       ========================================================================= -->
+  <section class="tab-pane" id="tab-route">
+    <div class="grid-cols-12">
+      <!-- Map Column -->
+      <div class="col-7">
+        <div class="card">
+          <div class="card-head">
+            <h3>Bangalore Road Network Map</h3>
+            <span style="font-size: 0.75rem; color: var(--text-muted);">OSRM Routing Engine</span>
+          </div>
+          <div class="card-body" style="padding: 12px;">
+            <div id="routeMap"></div>
+            <div style="display: flex; gap: 8px; margin-top: 10px;">
+              <button class="btn btn-outline btn-sm" style="flex: 1;" onclick="setMapPick('source')">📍 Pick Origin on Map</button>
+              <button class="btn btn-outline btn-sm" style="flex: 1;" onclick="setMapPick('dest')">🏁 Pick Destination on Map</button>
+            </div>
+            <div id="routeOptionsBox" style="margin-top: 12px;"></div>
+          </div>
+        </div>
+
+        <!-- Fuel & Carbon Impact Card -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Fuel Consumption & Carbon Impact</h3>
+          </div>
+          <div class="card-body" id="ecoImpactBox">
+            <div style="font-size: 0.825rem; color: var(--text-muted); text-align: center; padding: 16px;">
+              Calculate a route to view idling fuel consumption and excess carbon emissions.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls & Summary Column -->
+      <div class="col-5">
+        <div class="card">
+          <div class="card-head">
+            <h3>Plan Route</h3>
+          </div>
+          <div class="card-body">
+            <div class="input-wrap" style="margin-bottom: 10px;">
+              <label>Origin</label>
+              <select id="routeSourceSelect"></select>
+            </div>
+            <div class="input-wrap" style="margin-bottom: 10px;">
+              <label>Destination</label>
+              <select id="routeDestSelect"></select>
+            </div>
+            <div class="form-grid-4" style="margin-bottom: 14px;">
+              <div class="input-wrap">
+                <label>Departure Hour</label>
+                <input type="number" id="routeHourInput" value="9" min="0" max="23">
+              </div>
+              <div class="input-wrap">
+                <label>Rainfall (optional mm)</label>
+                <input type="number" id="routeRainInput" placeholder="Auto">
+              </div>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%;" id="btnPlanRoute" onclick="runRoutePlan()">
+              Find Best Route
+            </button>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 8px;" onclick="runBestDeparture()">
+              Scan Best Departure Time (Next 6h)
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Route Breakdown -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Route Details</h3>
+          </div>
+          <div class="card-body" id="routeDetailsBox">
+            <div style="font-size: 0.825rem; color: var(--text-muted); text-align: center; padding: 20px;">
+              Select an origin and destination to view travel distance, speed ratio, and road segments.
+            </div>
+          </div>
+        </div>
+
+        <!-- Departure Time Forecast -->
+        <div class="card" id="bestTimeCard" style="display: none;">
+          <div class="card-head">
+            <h3>Departure Window Forecast</h3>
+          </div>
+          <div class="card-body" id="bestTimeBox"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       TAB 3: CITY CORRIDORS
+       ========================================================================= -->
+  <section class="tab-pane" id="tab-corridors">
+    <!-- Summary Metrics -->
+    <div class="grid-cols-12" style="margin-bottom: 20px;">
+      <div class="col-4">
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-body">
+            <div class="metric-big-title">City Network Health (THS)</div>
+            <div class="metric-big-value" id="cityThsValue" style="color: var(--blue);">54.4 / 100</div>
+            <div class="metric-big-caption">Composite city-wide mobility index</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-body">
+            <div class="metric-big-title">Average Network Speed</div>
+            <div class="metric-big-value" id="citySpeedValue">28.5 km/h</div>
+            <div class="metric-big-caption">Across 8 monitored Bangalore corridors</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="card" style="margin-bottom: 0;">
+          <div class="card-body">
+            <div class="metric-big-title">Active Bottlenecks</div>
+            <div class="metric-big-value" id="cityBottlenecksValue" style="color: var(--amber);">6 Incidents</div>
+            <div class="metric-big-caption">Active traffic police interventions</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Corridors Status Grid -->
+    <div class="card">
+      <div class="card-head">
+        <h3>Monitored Corridors Status</h3>
+        <button class="btn btn-outline btn-sm" onclick="fetchCorridors()">Refresh</button>
+      </div>
+      <div class="card-body">
+        <div class="grid-cols-12" id="corridorsGrid">
+          <!-- Injected via JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Traffic Trends Charts -->
+    <div class="grid-cols-12">
+      <div class="col-6">
+        <div class="card">
+          <div class="card-head">
+            <h3>Diurnal Traffic Volume Pattern</h3>
+          </div>
+          <div class="card-body" style="height: 240px;">
+            <canvas id="trafficCurveChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="card">
+          <div class="card-head">
+            <h3>Modal Traffic Classification</h3>
+          </div>
+          <div class="card-body" style="height: 240px; display: flex; justify-content: center;">
+            <canvas id="modalChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       TAB 4: PRIORITY DISPATCH
+       ========================================================================= -->
+  <section class="tab-pane" id="tab-emergency">
+    <div class="card">
+      <div class="card-head">
+        <h3>Priority Vehicle Corridor (Green Wave Protocol)</h3>
+        <span class="badge badge-low">Operational</span>
+      </div>
+      <div class="card-body">
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 18px;">
+          Calculate synchronized signal preemption for emergency medical services, organ transport, and fire response along congested Bangalore corridors.
+        </p>
+
+        <div class="grid-cols-12">
+          <div class="col-6">
+            <div class="input-wrap" style="margin-bottom: 12px;">
+              <label>Starting Point / Hospital</label>
+              <select id="gcSource"></select>
+            </div>
+            <div class="input-wrap" style="margin-bottom: 12px;">
+              <label>Destination Point / Hospital</label>
+              <select id="gcDest"></select>
+            </div>
+            <div class="form-grid-4" style="margin-bottom: 16px;">
+              <div class="input-wrap">
+                <label>Vehicle Type</label>
+                <select id="gcVehicle">
+                  <option value="ambulance" selected>Ambulance</option>
+                  <option value="fire_engine">Fire Engine</option>
+                  <option value="police">Police Escort</option>
+                </select>
+              </div>
+              <div class="input-wrap">
+                <label>Priority</label>
+                <select id="gcPriority">
+                  <option value="1" selected>Priority 1 (Critical)</option>
+                  <option value="2">Priority 2 (Urgent)</option>
+                </select>
+              </div>
+            </div>
+
+            <button class="btn btn-primary" style="width: 100%;" onclick="runGreenCorridor()">
+              Calculate Signal Clearance
+            </button>
+          </div>
+
+          <div class="col-6" id="gcResultsBox">
+            <div style="font-size: 0.825rem; color: var(--text-muted); text-align: center; padding: 36px; border: 1px dashed var(--border-medium); border-radius: var(--radius-sm);">
+              Select origin and destination to calculate emergency signal timing and travel savings.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==========================================================================
+     LOGIC SCRIPT
+     ========================================================================== -->
+<script>
+const API_BASE = '';
+let landmarks = [];
+let routeMap = null;
+let routeLayers = [];
+let markersLayer = null;
+let currentRoutes = [];
+let activeRouteIdx = 0;
+let pickTarget = null;
+
+const CONGESTION_CLASS_BADGE = {
+  'Low': 'badge-low',
+  'Moderate': 'badge-moderate',
+  'High': 'badge-high',
+  'Severe': 'badge-severe'
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  initLiveClock();
+  initTabNavigation();
+  fetchScenarios();
+  fetchLandmarks();
+  fetchCorridors();
+  initAnalyticsCharts();
+  runPrediction(); // Initial load
+});
+
+/* Live Clock */
+function initLiveClock() {
+  const el = document.getElementById('liveClock');
+  const update = () => {
+    const d = new Date();
+    el.textContent = d.toLocaleTimeString('en-IN', { hour12: false }) + ' IST';
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+/* Tab Navigation */
+function initTabNavigation() {
+  const tabs = document.querySelectorAll('.tab-link');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      const target = document.getElementById(tab.dataset.tab);
+      if (target) target.classList.add('active');
+
+      if (tab.dataset.tab === 'tab-route') {
+        setTimeout(initRouteMap, 100);
+      }
+    });
+  });
+}
+
+/* Toast message */
+function toast(msg) {
+  const box = document.getElementById('toastBox');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.25s ease';
+    setTimeout(() => el.remove(), 250);
+  }, 3500);
+}
+
+/* ==========================================================================
+   SCENARIOS & CONGESTION PREDICTION
+   ========================================================================== */
+async function fetchScenarios() {
+  try {
+    const res = await fetch(`${API_BASE}/api/scenarios`);
+    const data = await res.json();
+    window._scenariosData = data.scenarios;
+    const bar = document.getElementById('presetsBar');
+    bar.innerHTML = data.scenarios.map(s => `
+      <button class="preset-tag" onclick="applyScenario('${s.id}')">
+        ${s.name}
+      </button>
+    `).join('');
+  } catch (e) {}
+}
+
+function applyScenario(id) {
+  const s = (window._scenariosData || []).find(x => x.id === id);
+  if (!s) return;
+  const p = s.params;
+
+  document.getElementById('car_count').value = p.car_count;
+  document.getElementById('bike_count').value = p.bike_count;
+  document.getElementById('bus_count').value = p.bus_count;
+  document.getElementById('truck_count').value = p.truck_count;
+  document.getElementById('road_type').value = p.road_type;
+  document.getElementById('number_of_lanes').value = p.number_of_lanes;
+  document.getElementById('speed_limit').value = p.speed_limit;
+  document.getElementById('average_speed').value = p.average_speed;
+  document.getElementById('road_length_km').value = p.road_length_km;
+  document.getElementById('hour').value = p.hour;
+  document.getElementById('rainfall_mm').value = p.rainfall_mm;
+  document.getElementById('visibility_km').value = p.visibility_km;
+  document.getElementById('wind_speed').value = p.wind_speed;
+  document.getElementById('temperature').value = p.temperature;
+
+  const inc = document.getElementById('incident_exists');
+  inc.checked = p.incident_exists;
+  toggleIncidentFields();
+  document.getElementById('severity').value = p.severity;
+  document.getElementById('blocked_lanes').value = p.blocked_lanes;
+
+  toast(`Loaded scenario: ${s.name}`);
+  runPrediction();
+}
+
+function toggleIncidentFields() {
+  const checked = document.getElementById('incident_exists').checked;
+  document.getElementById('incidentSection').style.display = checked ? 'grid' : 'none';
+}
+
+function resetForm() {
+  document.getElementById('car_count').value = 45;
+  document.getElementById('bike_count').value = 25;
+  document.getElementById('bus_count').value = 4;
+  document.getElementById('truck_count').value = 2;
+  document.getElementById('road_type').value = 'arterial';
+  document.getElementById('number_of_lanes').value = 4;
+  document.getElementById('speed_limit').value = 50;
+  document.getElementById('average_speed').value = 22;
+  document.getElementById('road_length_km').value = 1.8;
+  document.getElementById('hour').value = 18;
+  document.getElementById('rainfall_mm').value = 0;
+  document.getElementById('visibility_km').value = 10;
+  document.getElementById('incident_exists').checked = false;
+  toggleIncidentFields();
+  runPrediction();
+}
+
+async function runPrediction() {
+  const btn = document.getElementById('btnPredict');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Analyzing Flow…';
+
+  const payload = {
+    car_count: +document.getElementById('car_count').value,
+    bike_count: +document.getElementById('bike_count').value,
+    bus_count: +document.getElementById('bus_count').value,
+    truck_count: +document.getElementById('truck_count').value,
+    road_type: document.getElementById('road_type').value,
+    number_of_lanes: +document.getElementById('number_of_lanes').value,
+    speed_limit: +document.getElementById('speed_limit').value,
+    average_speed: +document.getElementById('average_speed').value,
+    road_length_km: +document.getElementById('road_length_km').value,
+    hour: +document.getElementById('hour').value,
+    rainfall_mm: +document.getElementById('rainfall_mm').value,
+    visibility_km: +document.getElementById('visibility_km').value,
+    wind_speed: +document.getElementById('wind_speed').value,
+    temperature: +document.getElementById('temperature').value,
+    incident_exists: document.getElementById('incident_exists').checked,
+    severity: +document.getElementById('severity').value,
+    blocked_lanes: +document.getElementById('blocked_lanes').value
+  };
+
+  try {
+    const res = await fetch(`${API_BASE}/api/predict`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Prediction request error');
+
+    renderPredictionOutput(d);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Analyze Traffic State';
+  }
+}
+
+function renderPredictionOutput(d) {
+  document.getElementById('resCongestionText').textContent = d.congestion_class;
+  document.getElementById('resConfidenceText').textContent = `Model Confidence: ${(d.confidence * 100).toFixed(1)}%`;
+  document.getElementById('resTimestamp').textContent = `Updated ${new Date().toLocaleTimeString()}`;
+
+  const ths = d.traffic_health_score;
+  document.getElementById('resThsText').textContent = `${ths.traffic_health_score} / 100`;
+  document.getElementById('resBandText').textContent = `${ths.band} Flow`;
+
+  // Probability bars
+  const probContainer = document.getElementById('probListContainer');
+  const probColors = { 'Low': '#16A34A', 'Moderate': '#D97706', 'High': '#EA580C', 'Severe': '#DC2626' };
+  probContainer.innerHTML = Object.entries(d.class_probabilities).map(([cls, prob]) => `
+    <div style="margin-bottom: 8px;">
+      <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 3px;">
+        <span>${cls}</span>
+        <span style="font-weight: 600;">${(prob * 100).toFixed(1)}%</span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: ${prob * 100}%; background: ${probColors[cls] || '#2563EB'};"></div>
+      </div>
+    </div>
+  `).join('');
+
+  // SHAP feature reasons
+  const shapContainer = document.getElementById('shapListContainer');
+  shapContainer.innerHTML = (d.top_reasons || []).map(r => `
+    <div class="data-row">
+      <span class="data-label">${r.feature}</span>
+      <span style="font-size: 0.775rem; color: ${r.direction === 'increases' ? 'var(--red)' : 'var(--green)'}; font-weight: 500;">
+        ${r.direction} (${r.impact})
+      </span>
+    </div>
+  `).join('') || '<div style="font-size:0.8rem;color:var(--text-muted);">Standard flow conditions</div>';
+
+  // Clearance details
+  const clrBox = document.getElementById('clearanceDetailsBox');
+  if (d.clearance_time_minutes == null) {
+    clrBox.innerHTML = `
+      <div style="font-size: 0.825rem; color: var(--text-muted); text-align: center; padding: 16px;">
+        No active incident reported. Road capacity operating nominally.
+      </div>`;
+  } else {
+    const b = d.clearance_breakdown;
+    clrBox.innerHTML = `
+      <div class="data-row">
+        <span class="data-label">Estimated Queue Clearance</span>
+        <span class="data-value" style="color: var(--amber); font-size: 1.1rem;">${d.clearance_time_minutes} minutes</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">Expected Range</span>
+        <span class="data-value">${d.clearance_range_minutes[0]} – ${d.clearance_range_minutes[1]} min</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">Nominal Capacity</span>
+        <span class="data-value">${b.full_capacity_veh_per_hr} veh/hr</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">Residual Capacity (HCM)</span>
+        <span class="data-value">${b.residual_capacity_factor}</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">Estimated Queue Buildup</span>
+        <span class="data-value">${b.estimated_queue_length_vehicles} vehicles</span>
+      </div>
+    `;
+  }
+}
+
+/* ==========================================================================
+   ROUTE PLANNING (TAB 2)
+   ========================================================================== */
+async function fetchLandmarks() {
+  try {
+    const res = await fetch(`${API_BASE}/api/landmarks`);
+    const data = await res.json();
+    landmarks = data.landmarks;
+
+    const opts = landmarks.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+    document.getElementById('routeSourceSelect').innerHTML = opts;
+    document.getElementById('routeDestSelect').innerHTML = opts;
+    document.getElementById('routeDestSelect').selectedIndex = Math.min(2, opts.length - 1);
+
+    document.getElementById('gcSource').innerHTML = opts;
+    document.getElementById('gcDest').innerHTML = opts;
+    document.getElementById('gcDest').selectedIndex = Math.min(4, opts.length - 1);
+  } catch (e) {}
+}
+
+function initRouteMap() {
+  if (routeMap) {
+    routeMap.invalidateSize();
+    return;
+  }
+  routeMap = L.map('routeMap', { zoomControl: true }).setView([12.9716, 77.5946], 11);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    maxZoom: 19,
+    attribution: '&copy; OpenStreetMap &copy; CARTO'
+  }).addTo(routeMap);
+
+  markersLayer = L.layerGroup().addTo(routeMap);
+  routeMap.on('click', onMapClick);
+}
+
+function setMapPick(target) {
+  pickTarget = target;
+  toast(`Click on the map to set the ${target === 'source' ? 'Origin' : 'Destination'} landmark`);
+}
+
+function onMapClick(e) {
+  if (!pickTarget || !landmarks.length) return;
+  let nearest = null;
+  let minD = Infinity;
+  landmarks.forEach(l => {
+    const d = Math.hypot(l.lat - e.latlng.lat, l.lon - e.latlng.lng);
+    if (d < minD) { minD = d; nearest = l; }
+  });
+  if (nearest) {
+    const sel = pickTarget === 'source' ? 'routeSourceSelect' : 'routeDestSelect';
+    document.getElementById(sel).value = nearest.id;
+    toast(`Set ${pickTarget === 'source' ? 'Origin' : 'Destination'} to ${nearest.name}`);
+  }
+  pickTarget = null;
+}
+
+async function runRoutePlan() {
+  const btn = document.getElementById('btnPlanRoute');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Computing Route…';
+
+  const src = document.getElementById('routeSourceSelect').value;
+  const dst = document.getElementById('routeDestSelect').value;
+  const hour = +document.getElementById('routeHourInput').value;
+  const rain = document.getElementById('routeRainInput').value ? +document.getElementById('routeRainInput').value : null;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/route/alternatives`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: src, destination: dst, hour: hour, rainfall_mm: rain })
+    });
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.detail || 'Routing failed');
+
+    currentRoutes = d.routes || [];
+    activeRouteIdx = currentRoutes.findIndex(r => r.is_recommended);
+    if (activeRouteIdx < 0) activeRouteIdx = 0;
+
+    renderRouteOptionsList();
+    renderSelectedRoute(activeRouteIdx);
+    fetchEcoImpact(currentRoutes[activeRouteIdx]);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = 'Find Best Route';
+  }
+}
+
+function renderRouteOptionsList() {
+  const box = document.getElementById('routeOptionsBox');
+  if (currentRoutes.length <= 1) {
+    box.innerHTML = '';
+    return;
+  }
+  box.innerHTML = currentRoutes.map((r, i) => `
+    <div class="route-card ${i === activeRouteIdx ? 'active' : ''}" onclick="selectRouteOption(${i})">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-weight: 600; font-size: 0.84rem;">${r.label} ${r.is_recommended ? '· Recommended' : ''}</span>
+        <span class="badge ${CONGESTION_CLASS_BADGE[r.overall_congestion_class] || 'badge-moderate'}">${r.overall_congestion_class}</span>
+      </div>
+      <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 4px;">
+        ${r.total_distance_km} km · ${r.total_time_min} mins (Free-flow: ${r.free_flow_time_min} mins)
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectRouteOption(idx) {
+  activeRouteIdx = idx;
+  renderRouteOptionsList();
+  renderSelectedRoute(idx);
+  fetchEcoImpact(currentRoutes[idx]);
+}
+
+function renderSelectedRoute(idx) {
+  const r = currentRoutes[idx];
+  if (!r) return;
+
+  markersLayer.clearLayers();
+  routeLayers.forEach(l => routeMap.removeLayer(l));
+  routeLayers = [];
+
+  const routeColors = { 'Low': '#16A34A', 'Moderate': '#D97706', 'High': '#EA580C', 'Severe': '#DC2626' };
+
+  let bounds = [];
+  if (r.route_geometry && r.route_geometry.coordinates) {
+    const latlngs = r.route_geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+    const line = L.polyline(latlngs, {
+      color: routeColors[r.overall_congestion_class] || '#2563EB',
+      weight: 5,
+      opacity: 0.85
+    }).addTo(routeMap);
+    routeLayers.push(line);
+    bounds = latlngs;
+  }
+
+  if (r.source_coords) {
+    L.circleMarker([r.source_coords.lat, r.source_coords.lon], { radius: 6, color: '#16A34A', fill: true, fillOpacity: 1 }).addTo(markersLayer)
+      .bindPopup(`<b>Start:</b> ${r.source}`);
+  }
+  if (r.destination_coords) {
+    L.circleMarker([r.destination_coords.lat, r.destination_coords.lon], { radius: 6, color: '#DC2626', fill: true, fillOpacity: 1 }).addTo(markersLayer)
+      .bindPopup(`<b>End:</b> ${r.destination}`);
+  }
+
+  if (bounds.length) routeMap.fitBounds(bounds, { padding: [24, 24] });
+
+  const box = document.getElementById('routeDetailsBox');
+  box.innerHTML = `
+    <div class="data-row">
+      <span class="data-label">Estimated Travel Time</span>
+      <span class="data-value" style="font-size: 1.1rem; color: var(--blue);">${r.total_time_min} minutes</span>
+    </div>
+    <div class="data-row">
+      <span class="data-label">Total Distance</span>
+      <span class="data-value">${r.total_distance_km} km</span>
+    </div>
+    <div class="data-row">
+      <span class="data-label">Congestion Severity</span>
+      <span class="badge ${CONGESTION_CLASS_BADGE[r.overall_congestion_class] || 'badge-moderate'}">${r.overall_congestion_class}</span>
+    </div>
+    <div class="data-row">
+      <span class="data-label">Local Weather</span>
+      <span class="data-value">${r.weather.rainfall_mm}mm rain · ${r.weather.visibility_km}km visibility</span>
+    </div>
+
+    <div class="form-group-title" style="margin-top: 14px;">Key Corridor Segments</div>
+    <div style="max-height: 150px; overflow-y: auto;">
+      ${(r.segments || []).map(s => `
+        <div class="data-row">
+          <span class="data-label">${s.road_name}</span>
+          <span class="badge ${CONGESTION_CLASS_BADGE[s.congestion_class] || 'badge-moderate'}">${s.congestion_class} (${s.distance_km}km)</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+async function fetchEcoImpact(route) {
+  if (!route) return;
+  try {
+    const res = await fetch(`${API_BASE}/api/eco-impact`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        distance_km: route.total_distance_km,
+        travel_time_min: route.total_time_min,
+        free_flow_time_min: route.free_flow_time_min,
+        congestion_class: route.overall_congestion_class
+      })
+    });
+    const d = await res.json();
+    document.getElementById('ecoImpactBox').innerHTML = `
+      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+        <div style="background: var(--bg-subtle); padding: 10px; border-radius: var(--radius-sm);">
+          <div style="font-size: 0.7rem; color: var(--text-muted);">Fuel Wasted / Trip</div>
+          <div style="font-size: 1.05rem; font-weight: 700;">${d.per_vehicle.fuel_wasted_litres} L</div>
+        </div>
+        <div style="background: var(--bg-subtle); padding: 10px; border-radius: var(--radius-sm);">
+          <div style="font-size: 0.7rem; color: var(--text-muted);">Excess CO2 / Trip</div>
+          <div style="font-size: 1.05rem; font-weight: 700;">${d.per_vehicle.co2_excess_kg} kg</div>
+        </div>
+        <div style="background: var(--bg-subtle); padding: 10px; border-radius: var(--radius-sm);">
+          <div style="font-size: 0.7rem; color: var(--text-muted);">Daily Corridor Impact</div>
+          <div style="font-size: 1.05rem; font-weight: 700;">${d.daily_corridor_aggregate.co2_excess_tonnes} T</div>
+        </div>
+      </div>
+      <div style="font-size: 0.775rem; color: var(--text-muted);">
+        ${d.green_advisory}
+      </div>
+    `;
+  } catch (e) {}
+}
+
+async function runBestDeparture() {
+  const card = document.getElementById('bestTimeCard');
+  const box = document.getElementById('bestTimeBox');
+  card.style.display = 'block';
+  box.innerHTML = '<span class="spinner" style="border-color:#000;border-top-color:transparent;"></span> Scanning upcoming departure windows…';
+
+  const src = document.getElementById('routeSourceSelect').value;
+  const dst = document.getElementById('routeDestSelect').value;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/best-time`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: src, destination: dst, hours_ahead: 6 })
+    });
+    const d = await res.json();
+    box.innerHTML = `
+      <div class="data-row">
+        <span class="data-label">Optimal Window</span>
+        <span class="data-value" style="color: var(--green);">${d.recommended.departure_label} (${d.recommended.total_time_min} mins)</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">Peak Delays</span>
+        <span class="data-value" style="color: var(--red);">${d.worst.departure_label} (${d.worst.total_time_min} mins)</span>
+      </div>
+      <div class="data-row">
+        <span class="data-label">Potential Travel Savings</span>
+        <span class="data-value">${d.potential_savings_min} minutes</span>
+      </div>
+    `;
+  } catch (e) {
+    box.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);">Forecast data unavailable</div>';
+  }
+}
+
+/* ==========================================================================
+   CITY CORRIDORS (TAB 3)
+   ========================================================================== */
+async function fetchCorridors() {
+  try {
+    const res = await fetch(`${API_BASE}/api/corridors`);
+    const d = await res.json();
+
+    document.getElementById('cityThsValue').textContent = `${d.network_ths} / 100`;
+    document.getElementById('citySpeedValue').textContent = `${d.network_avg_speed_kmh} km/h`;
+    document.getElementById('cityBottlenecksValue').textContent = `${d.active_incident_count} Incidents`;
+
+    const grid = document.getElementById('corridorsGrid');
+    grid.innerHTML = d.corridors.map(c => `
+      <div class="col-6">
+        <div class="corridor-item">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
+            <div class="corridor-name">${c.name}</div>
+            <span class="badge ${CONGESTION_CLASS_BADGE[c.congestion_class] || 'badge-moderate'}">${c.congestion_class}</span>
+          </div>
+          <div class="corridor-stats">
+            Speed: ${c.current_speed_kmh} km/h · Score: ${c.ths_score}/100
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border-light);">
+            ${c.alert}
+          </div>
+        </div>
+      </div>
+    `).join('');
+  } catch (e) {}
+}
+
+/* Charts */
+function initAnalyticsCharts() {
+  fetch(`${API_BASE}/api/traffic-pattern`).then(r => r.json()).then(data => {
+    const ctx = document.getElementById('trafficCurveChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.hours.map(h => `${h}:00`),
+        datasets: [{
+          label: 'Hourly Volume Profile',
+          data: data.profile,
+          borderColor: '#2563EB',
+          backgroundColor: 'rgba(37, 99, 235, 0.08)',
+          fill: true,
+          tension: 0.3
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false } },
+          y: { grid: { color: '#F1F5F9' } }
+        }
+      }
+    });
+  }).catch(() => {});
+
+  const modalCtx = document.getElementById('modalChart').getContext('2d');
+  new Chart(modalCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Cars & Taxis', 'Two-Wheelers', 'Buses', 'Commercial Trucks'],
+      datasets: [{
+        data: [45, 35, 12, 8],
+        backgroundColor: ['#2563EB', '#0284C7', '#16A34A', '#D97706'],
+        borderWidth: 2,
+        borderColor: '#FFFFFF'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { boxWidth: 12, font: { family: 'Inter', size: 11 } } }
+      }
+    }
+  });
+}
+
+/* ==========================================================================
+   PRIORITY DISPATCH (TAB 4)
+   ========================================================================== */
+async function runGreenCorridor() {
+  const box = document.getElementById('gcResultsBox');
+  box.innerHTML = '<span class="spinner" style="border-color:#000;border-top-color:transparent;"></span> Calculating signal wave…';
+
+  const src = document.getElementById('gcSource').value;
+  const dst = document.getElementById('gcDest').value;
+  const veh = document.getElementById('gcVehicle').value;
+  const pri = +document.getElementById('gcPriority').value;
+
+  try {
+    const res = await fetch(`${API_BASE}/api/green-corridor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: src, destination: dst, vehicle_type: veh, priority_level: pri })
+    });
+    const d = await res.json();
+
+    box.innerHTML = `
+      <div style="background: var(--bg-card); border: 1px solid var(--border-medium); border-radius: var(--radius-sm); padding: 16px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+          <span style="font-weight: 700; font-size: 0.9rem;">Dispatch: ${d.emergency_id}</span>
+          <span class="badge badge-low">${d.status}</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Standard Congested Time</span>
+          <span class="data-value">${d.standard_travel_time_min} mins</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Green Wave Travel Time</span>
+          <span class="data-value" style="color: var(--green); font-size: 1.05rem;">${d.emergency_green_wave_time_min} mins</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Estimated Time Saved</span>
+          <span class="data-value" style="color: var(--blue); font-weight: 700;">${d.time_saved_min} minutes</span>
+        </div>
+        <div class="data-row">
+          <span class="data-label">Synchronized Signals</span>
+          <span class="data-value">${d.signals_synchronized} Junctions</span>
+        </div>
+
+        <div style="font-size: 0.775rem; color: var(--text-muted); margin-top: 10px;">
+          ${d.interventions.join(' · ')}
+        </div>
+      </div>
+    `;
+    toast('Green wave timing calculated successfully');
+  } catch (e) {
+    box.innerHTML = '<div style="font-size:0.8rem;color:var(--red);">Dispatch calculation failed</div>';
+  }
+}
+</script>
+</body>
+</html>

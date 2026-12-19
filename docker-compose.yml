@@ -1,0 +1,11 @@
+services:
+  traffic-guardian-ai:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false   # optional: only needed for TOMTOM_API_KEY
+    volumes:
+      - ./logs:/app/logs
+    restart: unless-stopped
